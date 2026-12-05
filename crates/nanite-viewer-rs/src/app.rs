@@ -931,7 +931,7 @@ impl App {
         // `FullOutput` whose texture deltas the caller must apply by hand (0.36.2 has no
         // `on_full_output`).
         let ctx = self.egui_ctx.clone();
-        let full_output = ctx.run_ui(raw_input, |ui| {
+        let mut full_output = ctx.run_ui(raw_input, |ui| {
             // `updateOverlay()` puts everything in an ImGui window called "Vulkan Example" at
             // (10*scale, 10*scale), auto-resized, not movable and not resizable. egui points already
             // include the DPI scale, so the offset is a plain 10.
@@ -989,6 +989,10 @@ impl App {
         for id in &full_output.textures_delta.free {
             egui_renderer.free_texture(id);
         }
+        // Applying the deltas is not enough: `TexturesDelta::drop` has a `debug_assert!` that it is
+        // empty, so a debug build panics on the first frame (egui's font atlas is one `set` delta)
+        // unless it is cleared explicitly.
+        full_output.textures_delta.clear();
         queue.submit(extra.into_iter().chain(std::iter::once(encoder.finish())));
         Ok(())
     }
